@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Kesehatan Toko</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#18304b;font-family:Inter,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1600px;margin:auto;padding:22px}
+h1{margin:0;font-size:30px}.sub{color:#66758a;margin:7px 0 0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.controls label{font-weight:700}
+select,button,input{font:inherit}.controls select,.controls button{height:44px;border:1px solid #dce2eb;border-radius:10px;background:#fff;padding:0 14px}
+button{cursor:pointer;font-weight:800}.pink{background:#e50070!important;color:#fff;border-color:#e50070!important}
+.blue{background:#1769e0!important;color:#fff;border-color:#1769e0!important}.green{background:#148a50!important;color:#fff;border-color:#148a50!important}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#fff;border:1px solid #e2e7ef;border-radius:18px;box-shadow:0 5px 18px rgba(18,42,70,.06)}
+.store-card{padding:20px}.rank{font-size:27px;font-weight:850;margin-bottom:12px}.score{font-size:48px;line-height:1;font-weight:900;color:#17456e}.badge{display:inline-block;margin:8px 0 14px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:900;background:#e9fbf2;color:#16804b}
+.badge.warn{background:#fff4d9;color:#b46a00}.badge.bad{background:#ffe7e7;color:#bd2424}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:#f7f9fc;border-radius:10px;padding:11px}.metric span{display:block;color:#7a8798;font-size:13px;margin-bottom:4px}.metric b{font-size:16px}.trend.up{color:#148a50}.trend.down{color:#c72b2b}
+.section{margin-top:20px;padding:20px}.section h2{margin:0 0 6px;font-size:22px}.section p{color:#6c798b;margin-top:0}
+.input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.store-input{border:1px solid #e1e6ee;border-radius:15px;padding:15px}.store-input h3{margin:0 0 12px;font-size:19px}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;min-width:850px}th{font-size:12px;color:#7a8798;text-align:left;padding:5px 10px}td{background:#fafbfc;padding:7px 10px}td:first-child{border-radius:9px 0 0 9px;width:42px;color:#8993a2;font-weight:700}td:last-child{border-radius:0 9px 9px 0}
+.money{width:100%;height:39px;border:1px solid #dfe4eb;border-radius:9px;padding:0 10px;text-align:right;background:#fff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.toolbar button{height:40px;border:0;border-radius:9px;padding:0 13px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:15px}.info-box{padding:16px;border-radius:13px;background:#f7f9fc}.info-box b{display:block;margin-bottom:5px}.small{font-size:12px;color:#748196;line-height:1.55}
+#message{position:fixed;right:22px;bottom:22px;background:#18304b;color:#fff;padding:12px 16px;border-radius:10px;display:none;box-shadow:0 10px 25px #0002}
+@media(max-width:1000px){.cards,.input-grid,.info{grid-template-columns:1fr}.top{align-items:flex-start;gap:12px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Dashboard Kesehatan 3 Toko</h1><div class="sub">Input omzet dan aset akhir setiap hari, lalu lihat kesehatan, ranking, dan tindakan.</div></div>
+    <div class="controls">
+      <label>Bulan <select id="month"></select></label>
+      <label>Tahun <select id="year"></select></label>
+      <button class="pink" onclick="fillDemo()">Isi Contoh</button>
+      <button class="pink" onclick="resetMonth()">Reset Bulan</button>
+    </div>
+  </div>
+
+  <div id="cards" class="cards"></div>
+
+  <div class="card section">
+    <h2>Input Data Harian</h2>
+    <p>Isi <b>omzet</b> dan <b>aset/stok akhir</b> setiap hari untuk setiap toko. Data otomatis tersimpan di browser.</p>
+    <div class="input-grid" id="inputGrid"></div>
+    <div class="toolbar">
+      <button class="blue" onclick="saveAll()">💾 Simpan Data</button>
+      <button class="green" onclick="exportCSV()">📊 Download Excel / Spreadsheet</button>
+      <button class="blue" onclick="downloadImage()">🖼️ Download Gambar Dashboard</button>
+      <button onclick="window.print()">🖨️ Cetak / PDF</button>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Interpretasi Kesehatan</h2>
+    <div class="info">
+      <div class="info-box"><b>Sell-through</b><div class="small">Total omzet bulan ÷ rata-rata aset/stok × 100%. Semakin tinggi, semakin produktif aset menghasilkan omzet.</div></div>
+      <div class="info-box"><b>Growth omzet</b><div class="small">Perbandingan omzet bulan terpilih dengan bulan sebelumnya. Jika belum ada bulan sebelumnya, ditampilkan “—”.</div></div>
+      <div class="info-box"><b>Skor kesehatan</b><div class="small">Skor utama memakai produktivitas aset dan pertumbuhan omzet. Skor ini adalah indikator manajemen, bukan laporan laba/rugi.</div></div>
+      <div class="info-box"><b>Rekomendasi</b><div class="small">Ranking membantu menentukan prioritas: toko #1 dipertahankan, toko dengan skor lebih rendah menjadi prioritas evaluasi stok, promosi, harga, produk lambat, dan target omzet.</div></div>
+    </div>
+  </div>
+</div>
+<div id="message"></div>
+
+<script>
+const stores=["Toko Modiz","Toko Metro Bantul","Toko Metro Godean"];
+const key="kesehatan_3_toko_v2";
+let db=JSON.parse(localStorage.getItem(key)||"{}");
+const months=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const now=new Date();
+const monthEl=document.getElementById("month"),yearEl=document.getElementById("year");
+months.forEach((m,i)=>monthEl.add(new Option(m,i)));
+for(let y=2024;y<=2035;y++)yearEl.add(new Option(y,y));
+monthEl.value=now.getMonth();yearEl.value=now.getFullYear();
+
+function monthKey(m=+monthEl.value,y=+yearEl.value){return y+"-"+String(m+1).padStart(2,"0")}
+function daysInMonth(m=+monthEl.value,y=+yearEl.value){return new Date(y,m+1,0).getDate()}
+function blankMonth(){let o={};stores.forEach(s=>o[s]=Array.from({length:daysInMonth()},()=>({omzet:"",asset:""})));return o}
+function getMonth(){let k=monthKey();if(!db[k])db[k]=blankMonth();stores.forEach(s=>{if(!db[k][s])db[k][s]=blankMonth()[s];if(db[k][s].length!==daysInMonth())db[k][s]=Array.from({length:daysInMonth()},(_,i)=>db[k][s][i]||({omzet:"",asset:""}))});return db[k]}
+function money(n){return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n||0)}
+function num(v){return Number(String(v||"").replace(/[^\d]/g,""))||0}
+function esc(s){return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}
+function renderInputs(){
+ const m=getMonth();let html="";
+ stores.forEach((s,si)=>{
+  html+=`<div class="store-input"><h3>${s}</h3><table><thead><tr><th>Hari</th><th>Omzet (Rp)</th><th>Aset / stok akhir (Rp)</th></tr></thead><tbody>`;
+  for(let d=0;d<m[s].length;d++){
+    html+=`<tr><td>${d+1}</td><td><input class="money" inputmode="numeric" data-s="${si}" data-d="${d}" data-f="omzet" value="${m[s][d].omzet}"></td><td><input class="money" inputmode="numeric" data-s="${si}" data-d="${d}" data-f="asset" value="${m[s][d].asset}"></td></tr>`;
+  }
+  html+="</tbody></table></div>";
+ });
+ document.getElementById("inputGrid").innerHTML=html;
+ document.querySelectorAll(".money").forEach(el=>el.addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^\d]/g,"")}));
+}
+function readInputs(){
+ const m=getMonth();
+ document.querySelectorAll(".money").forEach(el=>{let s=stores[+el.dataset.s],d=+el.dataset.d,f=el.dataset.f;m[s][d][f]=el.value});
+ db[monthKey()]=m;localStorage.setItem(key,JSON.stringify(db));
+}
+function calcStore(s,m,y){
+ let cur=(db[monthKey(m,y)]||{})[s]||[];
+ let valid=cur.filter(x=>num(x.omzet)>0||num(x.asset)>0), both=cur.filter(x=>num(x.omzet)>0&&num(x.asset)>0);
+ let omzet=valid.reduce((a,x)=>a+num(x.omzet),0);
+ let avgAsset=both.length?both.reduce((a,x)=>a+num(x.asset),0)/both.length:0;
+ let sell=avgAsset?omzet/avgAsset*100:0;
+ let prevMonth=(m===0?11:m-1),prevYear=(m===0?y-1:y);
+ let prev=(db[monthKey(prevMonth,prevYear)]||{})[s]||[];
+ let prevOmzet=prev.reduce((a,x)=>a+num(x.omzet),0);
+ let growth=prevOmzet?((omzet-prevOmzet)/prevOmzet*100):null;
+ let sellScore=Math.max(0,Math.min(100,50+sell*1.0)); // 30%=80, 40%=90, 50%=100
+ let growthScore=growth===null?null:Math.max(0,Math.min(100,80+growth*2));
+ let score=Math.round(growthScore===null?sellScore:sellScore*.7+growthScore*.3);
+ let status=score>=90?["SANGAT SEHAT",""]:score>=80?["SEHAT",""]:score>=70?["PERLU PERHATIAN","warn"]:["PERLU TINDAKAN","bad"];
+ return {s,omzet,avgAsset,sell,growth,score,status,days:valid.length,assetDays:both.length};
+}
+function allMetrics(){let m=+monthEl.value,y=+yearEl.value;return stores.map(s=>calcStore(s,m,y)).sort((a,b)=>b.score-a.score)}
+function renderCards(){
+ let ms=allMetrics();
+ document.getElementById("cards").innerHTML=ms.map((x,i)=>`
+ <div class="card store-card">
+  <div class="rank">#${i+1} ${x.s}</div>
+  <div class="score">${x.score}/100</div>
+  <span class="badge ${x.status[1]}">${x.status[0]}</span>
+  <div class="metrics">
+   <div class="metric"><span>Omzet bulan</span><b>${money(x.omzet)}</b></div>
+   <div class="metric"><span>Omzet/hari</span><b>${money(x.days?x.omzet/x.days:0)}</b></div>
+   <div class="metric"><span>Rata-rata aset</span><b>${money(x.avgAsset)}</b></div>
+   <div class="metric"><span>Sell-through</span><b>${x.sell.toFixed(2)}%</b></div>
+   <div class="metric"><span>Growth omzet</span><b class="trend ${x.growth!==null?(x.growth>=0?"up":"down"):""}">${x.growth===null?"—":(x.growth>=0?"+":"")+x.growth.toFixed(2)+"%"}</b></div>
+   <div class="metric"><span>Hari aset terisi</span><b>${x.assetDays}/${daysInMonth()}</b></div>
+  </div>
+ </div>`).join("");
+}
+function render(){renderInputs();renderCards()}
+function saveAll(){readInputs();renderCards();toast("Data bulan ini tersimpan.")}
+function toast(t){let e=document.getElementById("message");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",1800)}
+monthEl.onchange=()=>render();yearEl.onchange=()=>render();
+
+function resetMonth(){
+ if(!confirm("Hapus semua data bulan terpilih?"))return;
+ delete db[monthKey()];localStorage.setItem(key,JSON.stringify(db));render();toast("Data bulan direset.");
+}
+function fillDemo(){
+ // Data contoh yang sengaja diberi label sebagai demo, bukan data bisnis pengguna.
+ let m=blankMonth(), patterns=[
+  [14685550,12990390,8450020,13561415,9651555,11437465,11236895,16326275,11867540,4580389,9411565,10022950,9656835],
+  [26665800,30910500,13983900,13689000,18743700,22404600,21002425,29477900,33189300,13534500,13841100,18009200,20335100],
+  [21135511,17409120,10467375,12162000,13752315,13201417,13566615,19045329,18738404,6580389,12065845,14016830,17091500]
+ ];
+ let assets=[
+  [875471164,871220335,871220335,868337774,861079306,863614955,882336517,887381166,879429871,879429871,879429871,879429871,862930619],
+  [1420313762,1384002140,1384002140,1388674917,1392450870,1419062027,1415667746,1411193786,1383537170,1383537170,1383537170,1383537170,1384218951],
+  [1153403961,1144108469,1144108469,1142354457,1152337954,1163896203,1181315433,1175684735,1160075004,1160075004,1160075004,1160075004,1164039596]
+ ];
+ stores.forEach((s,si)=>{
+   for(let d=0;d<m[s].length;d++){
+    if(d<13){m[s][d]={omzet:patterns[si][d],asset:assets[si][d]}}
+    else { // demo continuation, visually complete but explicitly illustrative
+      let base=patterns[si][d%13], ab=assets[si][d%13];
+      m[s][d]={omzet:Math.round(base*(0.92+(d%5)*0.035)),asset:Math.round(ab*(0.99+(d%4)*0.006))};
+    }
+   }
+ });
+ db[monthKey()]=m;localStorage.setItem(key,JSON.stringify(db));render();toast("Contoh data terisi (data demo).");
+}
+function exportCSV(){
+ readInputs();
+ let rows=[["Bulan","Tahun","Hari","Toko","Omzet (Rp)","Aset/Stok Akhir (Rp)"]];
+ let m=getMonth();
+ stores.forEach(s=>m[s].forEach((x,i)=>rows.push([months[+monthEl.value],yearEl.value,i+1,s,num(x.omzet),num(x.asset)])));
+ let csv="\ufeff"+rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
+ let blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=u;a.download=`data-toko-${yearEl.value}-${String(+monthEl.value+1).padStart(2,"0")}.csv`;a.click();URL.revokeObjectURL(u);
+ toast("File spreadsheet berhasil dibuat.");
+}
+function downloadImage(){
+ const ms=allMetrics(),W=1500,H=850,c=document.createElement("canvas");c.width=W;c.height=H;let x=c.getContext("2d");
+ x.fillStyle="#f5f7fb";x.fillRect(0,0,W,H);x.fillStyle="#18304b";x.font="bold 34px Arial";x.fillText("Dashboard Kesehatan 3 Toko",45,55);
+ x.font="16px Arial";x.fillStyle="#66758a";x.fillText(`${months[+monthEl.value]} ${yearEl.value}`,45,84);
+ ms.forEach((m,i)=>{let y=125+i*210;x.fillStyle="#fff";x.fillRect(35,y,W-70,180);x.fillStyle="#18304b";x.font="bold 25px Arial";x.fillText(`#${i+1} ${m.s}`,60,y+42);x.font="bold 46px Arial";x.fillStyle="#17456e";x.fillText(`${m.score}/100`,60,y+98);x.font="bold 13px Arial";x.fillStyle="#16804b";x.fillText(m.status[0],60,y+127);x.font="16px Arial";x.fillStyle="#52647a";x.fillText(`Omzet bulan: ${money(m.omzet)}    Omzet/hari: ${money(m.days?m.omzet/m.days:0)}`,310,y+48);x.fillText(`Rata-rata aset: ${money(m.avgAsset)}    Sell-through: ${m.sell.toFixed(2)}%`,310,y+80);x.fillText(`Growth omzet: ${m.growth===null?"—":(m.growth>=0?"+":"")+m.growth.toFixed(2)+"%"}    Hari aset terisi: ${m.assetDays}/${daysInMonth()}`,310,y+112)});
+ x.fillStyle="#748196";x.font="12px Arial";x.fillText("Indikator manajemen: produktivitas aset + pertumbuhan omzet. Bukan pengganti laporan laba/rugi.",45,780);
+ c.toBlob(b=>{let u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=`dashboard-kesehatan-${yearEl.value}-${String(+monthEl.value+1).padStart(2,"0")}.png`;a.click();URL.revokeObjectURL(u)});
+}
+render();
+</script>
+</body>
+</html>
